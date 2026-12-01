@@ -261,6 +261,10 @@ static int accept_maddr(struct nlmsghdr *n, void *arg)
 	ma->addr.bitlen = ma->addr.bytelen << 3;
 	memcpy(ma->addr.data, RTA_DATA(tb[IFA_MULTICAST]), ma->addr.bytelen);
 	ma->users = rta_getattr_u32(tb[IFA_MC_USERS]);
+	/* IFA_F_GLOBAL is the "static" column of /proc/net/dev_mcast */
+	if (ifm->ifa_family == AF_PACKET && tb[IFA_FLAGS] &&
+	    (rta_getattr_u32(tb[IFA_FLAGS]) & IFA_F_GLOBAL))
+		ma->features = "static";
 	maddr_ins(&ctx->list, ma);
 
 	return 0;
@@ -388,8 +392,10 @@ static int multiaddr_list(int argc, char **argv)
 		}
 	}
 
-	if (!filter.family || filter.family == AF_PACKET)
-		read_dev_mcast(&list);
+	if (!filter.family || filter.family == AF_PACKET) {
+		if (read_maddr_netlink(AF_PACKET, &list) < 0)
+			read_dev_mcast(&list);
+	}
 	if (!filter.family || filter.family == AF_INET) {
 		if (read_maddr_netlink(AF_INET, &list) < 0)
 			read_igmp(&list);
