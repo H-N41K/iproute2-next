@@ -379,6 +379,11 @@ hfsc_get_sc2(int *argcp, char ***argvp, struct tc_service_curve *sc, const char 
 		return -1;
 	}
 
+	if (umax == 0 && rate == 0) {
+		fprintf(stderr, "HFSC: umax and rate are zero.\n");
+		return -1;
+	}
+
 	if (dmax != 0 && ceil(1.0 * umax * TIME_UNITS_PER_SEC / dmax) > rate) {
 		/*
 		 * concave curve, slope of first segment is umax/dmax,
@@ -393,7 +398,7 @@ hfsc_get_sc2(int *argcp, char ***argvp, struct tc_service_curve *sc, const char 
 		 * is at dmax - umax / rate
 		 */
 		sc->m1 = 0;
-		sc->d  = tc_core_time2ktime(ceil(dmax - umax * TIME_UNITS_PER_SEC / rate));
+		sc->d  = tc_core_time2ktime(ceil(dmax - (__u64)umax * TIME_UNITS_PER_SEC / rate));
 		sc->m2 = rate;
 	}
 
