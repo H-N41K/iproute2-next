@@ -13,6 +13,7 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <string.h>
+#include <errno.h>
 
 #include "utils.h"
 #include "tc_util.h"
@@ -207,6 +208,10 @@ static int tbf_parse_opt(const struct qdisc_util *qu, int argc, char **argv,
 
 			if (lim2 < lim)
 				lim = lim2;
+		}
+		if (lim >= (double)UINT_MAX + 1) {
+			fprintf(stderr, "tbf: limit out of range\n");
+			return -ERANGE;
 		}
 		opt.limit = lim;
 	}
