@@ -13,6 +13,8 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 #include <string.h>
+#include <math.h>
+#include <errno.h>
 
 #include "utils.h"
 #include "tc_util.h"
@@ -34,8 +36,10 @@ static int get_prob(__u32 *val, const char *arg)
 	if (!arg || !*arg)
 		return -1;
 	d = strtod(arg, &ptr);
-	if (!ptr || ptr == arg || d < 0.0 || d > 1.0)
+	if (!ptr || ptr == arg || *ptr || isnan(d))
 		return -1;
+	if (d < 0.0 || d > 1.0)
+		return -ERANGE;
 	*val = (__u32)(d * SFB_MAX_PROB + 0.5);
 	return 0;
 }
