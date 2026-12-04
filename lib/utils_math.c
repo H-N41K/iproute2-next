@@ -45,12 +45,6 @@ int get_rate(unsigned int *rate, const char *str)
 	if (p == str)
 		return -1;	/* empty string */
 
-	if (bps < 0)
-		return -1;	/* negative */
-
-	if (bps == HUGE_VAL && errno == ERANGE)
-		return -1;	/* out of range */
-
 	for (s = suffixes; s->name; ++s) {
 		if (strcasecmp(s->name, p) == 0) {
 			bps *= s->scale;
@@ -63,10 +57,12 @@ int get_rate(unsigned int *rate, const char *str)
 		return -1; /* unknown suffix */
 
 	bps /= 8; /* -> bytes per second */
-	*rate = bps;
-	/* detect if an overflow happened */
-	if (*rate != floor(bps))
+	if (isnan(bps))
 		return -1;
+	if (bps < 0 || bps >= (double)UINT_MAX + 1)
+		return -ERANGE;
+
+	*rate = bps;
 	return 0;
 }
 
@@ -79,12 +75,6 @@ int get_rate64(__u64 *rate, const char *str)
 	if (p == str)
 		return -1;	/* empty string */
 
-	if (bps < 0)
-		return -1;	/* negative */
-
-	if (bps == HUGE_VAL && errno == ERANGE)
-		return -1;	/* out of range */
-
 	for (s = suffixes; s->name; ++s) {
 		if (strcasecmp(s->name, p) == 0) {
 			bps *= s->scale;
@@ -97,6 +87,11 @@ int get_rate64(__u64 *rate, const char *str)
 		return -1; /* unknown suffix */
 
 	bps /= 8; /* -> bytes per second */
+	if (isnan(bps))
+		return -1;
+	if (bps < 0 || bps >= (double)UINT64_MAX + 1)
+		return -ERANGE;
+
 	*rate = bps;
 	return 0;
 }
@@ -109,12 +104,6 @@ int get_size64(__u64 *size, const char *str)
 	sz = strtod(str, &p);
 	if (p == str)
 		return -1;	/* empty string */
-
-	if (sz < 0)
-		return -1;	/* negative */
-
-	if (sz == HUGE_VAL && errno == ERANGE)
-		return -1;	/* out of range */
 
 	if (*p) {
 		if (strcasecmp(p, "kb") == 0 || strcasecmp(p, "k") == 0)
@@ -133,11 +122,12 @@ int get_size64(__u64 *size, const char *str)
 			return -1;
 	}
 
-	*size = sz;
-
-	/* detect if an overflow happened */
-	if (*size != floor(sz))
+	if (isnan(sz))
 		return -1;
+	if (sz < 0 || sz >= (double)UINT64_MAX + 1)
+		return -ERANGE;
+
+	*size = sz;
 
 	return 0;
 }
@@ -148,13 +138,13 @@ int get_size(unsigned int *size, const char *str)
 	int rv;
 
 	rv = get_size64(&sz64, str);
-	*size = sz64;
-
 	if (rv)
 		return rv;
 
 	if (sz64 > UINT_MAX)
-		return -1;
+		return -ERANGE;
+
+	*size = sz64;
 
 	return 0;
 }

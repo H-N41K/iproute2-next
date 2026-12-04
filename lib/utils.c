@@ -1702,12 +1702,6 @@ int get_time(unsigned int *time, const char *str)
 	if (p == str)
 		return -1;	/* empty string */
 
-	if (t < 0)
-		return -1;	/* negative value */
-
-	if (t == HUGE_VAL && errno == ERANGE)
-		return -1;	/* out of range */
-
 	if (*p) {
 		if (strcasecmp(p, "s") == 0 || strcasecmp(p, "sec") == 0 ||
 		    strcasecmp(p, "secs") == 0)
@@ -1721,6 +1715,11 @@ int get_time(unsigned int *time, const char *str)
 		else
 			return -1;
 	}
+
+	if (isnan(t))
+		return -1;
+	if (t < 0 || t >= (double)UINT_MAX + 1)
+		return -ERANGE;
 
 	*time = t;
 	return 0;
@@ -1754,12 +1753,6 @@ int get_time64(__s64 *time, const char *str)
 	if (p == str)
 		return -1;	/* empty string */
 
-	if (nsec < 0)
-		return -1;	/* negative value */
-
-	if (nsec == HUGE_VAL && errno == ERANGE)
-		return -1;	/* out of range */
-
 	if (*p) {
 		if (strcasecmp(p, "s") == 0 ||
 		    strcasecmp(p, "sec") == 0 ||
@@ -1780,6 +1773,11 @@ int get_time64(__s64 *time, const char *str)
 		else
 			return -1;
 	}
+
+	if (isnan(nsec))
+		return -1;
+	if (nsec < 0 || nsec >= (double)INT64_MAX + 1)
+		return -ERANGE;
 
 	*time = nsec;
 	return 0;

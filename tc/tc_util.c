@@ -260,12 +260,14 @@ tc_print_rate(enum output_type t, const char *key, const char *fmt,
 int get_size64_and_cell(__u64 *size, int *cell_log, char *str)
 {
 	char *slash = strchr(str, '/');
+	int rv;
 
 	if (slash)
 		*slash = 0;
 
-	if (get_size64(size, str))
-		return -1;
+	rv = get_size64(size, str);
+	if (rv)
+		return rv;
 
 	if (slash) {
 		int cell;
@@ -296,7 +298,7 @@ int get_size_and_cell(unsigned int *size, int *cell_log, char *str)
 		return rv;
 
 	if (size64 > UINT32_MAX)
-		return -1;
+		return -ERANGE;
 
 	*size = size64;
 
