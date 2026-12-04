@@ -260,30 +260,20 @@ int get_float_min_max(float *val, const char *arg, float min, float max)
 int get_time_rtt(unsigned int *val, const char *arg, int *raw)
 {
 	double t;
-	unsigned long res;
+	long long res;
 	char *p;
 
 	if (strchr(arg, '.') != NULL) {
 		t = strtod(arg, &p);
-		if (t < 0.0)
-			return -1;
 
 		/* no digits? */
 		if (!p || p == arg)
 			return -1;
-
-		/* over/underflow */
-		if ((t == HUGE_VALF || t == HUGE_VALL) && errno == ERANGE)
-			return -1;
 	} else {
-		res = strtoul(arg, &p, 0);
+		res = strtoll(arg, &p, 0);
 
 		/* empty string? */
 		if (!p || p == arg)
-			return -1;
-
-		/* overflow */
-		if (res == ULONG_MAX && errno == ERANGE)
 			return -1;
 
 		t = (double)res;
@@ -306,6 +296,9 @@ int get_time_rtt(unsigned int *val, const char *arg, int *raw)
 		else
 			return -1;
 	}
+
+	if (t < 0 || t > UINT_MAX)
+		return -ERANGE;
 
 	/* emulate ceil() without having to bring-in -lm and always be >= 1 */
 	*val = t;
