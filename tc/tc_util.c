@@ -9,6 +9,8 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <limits.h>
+#include <stdint.h>
 #include <sys/socket.h>
 #include <sys/param.h>
 #include <netinet/in.h>
@@ -105,6 +107,7 @@ int get_tc_classid(__u32 *h, const char *str)
 	maj = TC_H_UNSPEC;
 	if (strcmp(str, "none") == 0)
 		goto ok;
+	errno = 0;
 	maj = strtoul(str, &p, 16);
 	if (p == str) {
 		maj = 0;
@@ -123,6 +126,10 @@ int get_tc_classid(__u32 *h, const char *str)
 			return -1;
 		maj |= min;
 	} else if (*p != 0)
+		return -1;
+
+	if (maj > UINT32_MAX ||
+	    (maj == ULONG_MAX && errno == ERANGE))
 		return -1;
 
 ok:
