@@ -20,7 +20,6 @@
 #include <stdlib.h>
 #include <getopt.h>
 
-#include <xtables.h>
 #include <linux/netfilter/ipset/ip_set.h>
 
 #ifndef IPSET_INVALID_ID

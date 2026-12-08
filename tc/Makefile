@@ -134,8 +134,6 @@ clean:
 	rm -f $(TCOBJ) $(TCLIB) libtc.a tc *.so emp_ematch.tab.h; \
 	rm -f emp_ematch.tab.*
 
-em_ipset.o: CFLAGS += $$($(PKG_CONFIG) xtables --cflags)
-
 ifeq ($(TC_CONFIG_XT),y)
   LDLIBS += $$($(PKG_CONFIG) xtables --libs)
 endif
