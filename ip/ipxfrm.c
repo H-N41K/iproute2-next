@@ -535,11 +535,21 @@ static inline void xfrm_algo_print(struct xfrm_algo *algo, int type, int len,
 static void xfrm_aead_print(struct xfrm_algo_aead *algo, int len,
 			    FILE *fp, const char *prefix, bool nokeys)
 {
-	struct xfrm_algo *base_algo = alloca(sizeof(*base_algo) + algo->alg_key_len / 8);
+	struct xfrm_algo *base_algo;
+	int keylen;
+
+	if (len < (int)sizeof(*algo))
+		goto truncated;
+
+	keylen = algo->alg_key_len / 8;
+	if (len - (int)sizeof(*algo) < keylen)
+		goto truncated;
+
+	base_algo = alloca(sizeof(*base_algo) + keylen);
 
 	memcpy(base_algo->alg_name, algo->alg_name, sizeof(base_algo->alg_name));
 	base_algo->alg_key_len = algo->alg_key_len;
-	memcpy(base_algo->alg_key, algo->alg_key, algo->alg_key_len / 8);
+	memcpy(base_algo->alg_key, algo->alg_key, keylen);
 
 	__xfrm_algo_print(base_algo, XFRMA_ALG_AEAD, len, fp, prefix, 0,
 			  nokeys);
@@ -547,22 +557,46 @@ static void xfrm_aead_print(struct xfrm_algo_aead *algo, int len,
 	fprintf(fp, " %d", algo->alg_icv_len);
 
 	fprintf(fp, "%s", _SL_);
+	return;
+
+truncated:
+	if (prefix)
+		fputs(prefix, fp);
+	fprintf(fp, "%s (ERROR truncated)", strxf_algotype(XFRMA_ALG_AEAD));
+	fprintf(fp, "%s", _SL_);
 }
 
 static void xfrm_auth_trunc_print(struct xfrm_algo_auth *algo, int len,
 				  FILE *fp, const char *prefix, bool nokeys)
 {
-	struct xfrm_algo *base_algo = alloca(sizeof(*base_algo) + algo->alg_key_len / 8);
+	struct xfrm_algo *base_algo;
+	int keylen;
+
+	if (len < (int)sizeof(*algo))
+		goto truncated;
+
+	keylen = algo->alg_key_len / 8;
+	if (len - (int)sizeof(*algo) < keylen)
+		goto truncated;
+
+	base_algo = alloca(sizeof(*base_algo) + keylen);
 
 	memcpy(base_algo->alg_name, algo->alg_name, sizeof(base_algo->alg_name));
 	base_algo->alg_key_len = algo->alg_key_len;
-	memcpy(base_algo->alg_key, algo->alg_key, algo->alg_key_len / 8);
+	memcpy(base_algo->alg_key, algo->alg_key, keylen);
 
 	__xfrm_algo_print(base_algo, XFRMA_ALG_AUTH_TRUNC, len, fp, prefix, 0,
 			  nokeys);
 
 	fprintf(fp, " %d", algo->alg_trunc_len);
 
+	fprintf(fp, "%s", _SL_);
+	return;
+
+truncated:
+	if (prefix)
+		fputs(prefix, fp);
+	fprintf(fp, "%s (ERROR truncated)", strxf_algotype(XFRMA_ALG_AUTH_TRUNC));
 	fprintf(fp, "%s", _SL_);
 }
 
