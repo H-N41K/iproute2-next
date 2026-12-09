@@ -981,10 +981,14 @@ static void xfrm_sec_ctx_print(FILE *fp, struct rtattr *attr)
 
 	fprintf(fp, "\tsecurity context ");
 
-	if (RTA_PAYLOAD(attr) < sizeof(*sctx))
-		fprintf(fp, "(ERROR truncated)");
-
 	sctx = RTA_DATA(attr);
+	if (RTA_PAYLOAD(attr) < sizeof(*sctx) ||
+	    sctx->ctx_len > RTA_PAYLOAD(attr) - sizeof(*sctx)) {
+		fprintf(fp, "(ERROR truncated)");
+		fprintf(fp, "%s", _SL_);
+		return;
+	}
+
 	fprintf(fp, "%.*s %s", sctx->ctx_len, (char *)(sctx + 1), _SL_);
 }
 
