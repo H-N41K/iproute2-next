@@ -27,6 +27,9 @@ ip-route \- routing table management
 .BR "ip route restore"
 
 .ti -8
+.BR "ip route showdump"
+
+.ti -8
 .B  ip route get
 .I ROUTE_GET_FLAGS
 .B  [ to ]
@@ -1457,6 +1460,23 @@ routes are left unchanged. Any routes specified in the data stream that
 already exist in the table will be ignored.
 .RE
 
+.TP
+ip route showdump
+display routing table information from stdin
+.RS
+This command expects to read a data stream as returned from
+.BR "ip route save" ,
+and prints the routes it contains in the same format as
+.BR "ip route show" ,
+without modifying the kernel routing table. It is useful to inspect a
+saved dump before restoring it with
+.BR "ip route restore" .
+.sp
+Device indexes in the stream are resolved against the current system, so
+an interface that no longer exists is displayed as
+.BI if NUMBER .
+.RE
+
 .SH NOTES
 Starting with Linux kernel version 3.6, there is no routing cache for IPv4
 anymore. Hence
@@ -1514,6 +1534,13 @@ Adds an IPv6 route with an IOAM Pre-allocated Trace encapsulation (ip6ip6) that 
 ip route add 10.1.1.0/30 nhid 10
 .RS 4
 Adds an ipv4 route using nexthop object with id 10.
+.RE
+.PP
+ip route showdump < routes.dump
+.RS 4
+Displays the routes contained in a dump file previously created with
+.BR "ip route save" ,
+without altering the kernel routing table.
 .RE
 .SH SEE ALSO
 .br
