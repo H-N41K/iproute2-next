@@ -758,8 +758,8 @@ static int fdb_flush(int argc, char **argv)
 	};
 	unsigned short ndm_state_mask = 0;
 	unsigned short ndm_flags_mask = 0;
-	short vid = -1, brport_ifidx = -1;
 	char *d = NULL, *brport = NULL;
+	unsigned int brport_ifidx = 0;
 	unsigned short ndm_flags = 0;
 	unsigned short ndm_state = 0;
 	unsigned long src_vni = ~0;
@@ -767,6 +767,7 @@ static int fdb_flush(int argc, char **argv)
 	unsigned long port = 0;
 	inet_prefix dst;
 	int dst_ok = 0;
+	short vid = -1;
 	__u32 nhid = 0;
 	char *endptr;
 
@@ -912,7 +913,7 @@ static int fdb_flush(int argc, char **argv)
 
 	req.ndm.ndm_flags = ndm_flags;
 	req.ndm.ndm_state = ndm_state;
-	if (brport_ifidx > -1)
+	if (brport)
 		addattr32(&req.n, sizeof(req), NDA_IFINDEX, brport_ifidx);
 	if (vid > -1)
 		addattr16(&req.n, sizeof(req), NDA_VLAN, vid);
