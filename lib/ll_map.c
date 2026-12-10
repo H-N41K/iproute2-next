@@ -9,6 +9,8 @@
 #include <stdlib.h>
 #include <unistd.h>
 #include <fcntl.h>
+#include <errno.h>
+#include <limits.h>
 #include <sys/socket.h>
 #include <netinet/in.h>
 #include <string.h>
@@ -254,11 +256,17 @@ const char *ll_idx_n2a(unsigned int idx)
 
 static unsigned int ll_idx_a2n(const char *name)
 {
-	unsigned int idx;
+	unsigned long idx;
+	char *end;
 
-	if (sscanf(name, "if%u", &idx) != 1)
+	if (strncmp(name, "if", 2) != 0 || name[2] < '0' || name[2] > '9')
 		return 0;
-	return idx;
+
+	errno = 0;
+	idx = strtoul(name + 2, &end, 10);
+	if (errno || *end || idx > INT_MAX)
+		return 0;
+	return (unsigned int)idx;
 }
 
 static int ll_link_get(const char *name, int index)
