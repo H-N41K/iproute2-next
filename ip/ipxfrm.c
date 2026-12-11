@@ -535,11 +535,21 @@ static inline void xfrm_algo_print(struct xfrm_algo *algo, int type, int len,
 static void xfrm_aead_print(struct xfrm_algo_aead *algo, int len,
 			    FILE *fp, const char *prefix, bool nokeys)
 {
-	struct xfrm_algo *base_algo = alloca(sizeof(*base_algo) + algo->alg_key_len / 8);
+	struct xfrm_algo *base_algo;
+	int keylen;
+
+	if (len < (int)sizeof(*algo))
+		goto truncated;
+
+	keylen = algo->alg_key_len / 8;
+	if (len - (int)sizeof(*algo) < keylen)
+		goto truncated;
+
+	base_algo = alloca(sizeof(*base_algo) + keylen);
 
 	memcpy(base_algo->alg_name, algo->alg_name, sizeof(base_algo->alg_name));
 	base_algo->alg_key_len = algo->alg_key_len;
-	memcpy(base_algo->alg_key, algo->alg_key, algo->alg_key_len / 8);
+	memcpy(base_algo->alg_key, algo->alg_key, keylen);
 
 	__xfrm_algo_print(base_algo, XFRMA_ALG_AEAD, len, fp, prefix, 0,
 			  nokeys);
@@ -547,22 +557,46 @@ static void xfrm_aead_print(struct xfrm_algo_aead *algo, int len,
 	fprintf(fp, " %d", algo->alg_icv_len);
 
 	fprintf(fp, "%s", _SL_);
+	return;
+
+truncated:
+	if (prefix)
+		fputs(prefix, fp);
+	fprintf(fp, "%s (ERROR truncated)", strxf_algotype(XFRMA_ALG_AEAD));
+	fprintf(fp, "%s", _SL_);
 }
 
 static void xfrm_auth_trunc_print(struct xfrm_algo_auth *algo, int len,
 				  FILE *fp, const char *prefix, bool nokeys)
 {
-	struct xfrm_algo *base_algo = alloca(sizeof(*base_algo) + algo->alg_key_len / 8);
+	struct xfrm_algo *base_algo;
+	int keylen;
+
+	if (len < (int)sizeof(*algo))
+		goto truncated;
+
+	keylen = algo->alg_key_len / 8;
+	if (len - (int)sizeof(*algo) < keylen)
+		goto truncated;
+
+	base_algo = alloca(sizeof(*base_algo) + keylen);
 
 	memcpy(base_algo->alg_name, algo->alg_name, sizeof(base_algo->alg_name));
 	base_algo->alg_key_len = algo->alg_key_len;
-	memcpy(base_algo->alg_key, algo->alg_key, algo->alg_key_len / 8);
+	memcpy(base_algo->alg_key, algo->alg_key, keylen);
 
 	__xfrm_algo_print(base_algo, XFRMA_ALG_AUTH_TRUNC, len, fp, prefix, 0,
 			  nokeys);
 
 	fprintf(fp, " %d", algo->alg_trunc_len);
 
+	fprintf(fp, "%s", _SL_);
+	return;
+
+truncated:
+	if (prefix)
+		fputs(prefix, fp);
+	fprintf(fp, "%s (ERROR truncated)", strxf_algotype(XFRMA_ALG_AUTH_TRUNC));
 	fprintf(fp, "%s", _SL_);
 }
 
@@ -843,9 +877,16 @@ void xfrm_xfrma_print(struct rtattr *tb[], __u16 family, FILE *fp,
 			fprintf(fp, "%s", _SL_);
 			return;
 		}
-		fprintf(fp, "%s", _SL_);
 
 		replay = RTA_DATA(tb[XFRMA_REPLAY_ESN_VAL]);
+		if (replay->bmp_len >
+		    (RTA_PAYLOAD(tb[XFRMA_REPLAY_ESN_VAL]) -
+		     sizeof(*replay)) / 4) {
+			fprintf(fp, "(ERROR truncated)");
+			fprintf(fp, "%s", _SL_);
+			return;
+		}
+		fprintf(fp, "%s", _SL_);
 		if (prefix)
 			fputs(prefix, fp);
 		fprintf(fp, " seq-hi 0x%x, seq 0x%x, oseq-hi 0x%0x, oseq 0x%0x",
@@ -940,10 +981,14 @@ static void xfrm_sec_ctx_print(FILE *fp, struct rtattr *attr)
 
 	fprintf(fp, "\tsecurity context ");
 
-	if (RTA_PAYLOAD(attr) < sizeof(*sctx))
-		fprintf(fp, "(ERROR truncated)");
-
 	sctx = RTA_DATA(attr);
+	if (RTA_PAYLOAD(attr) < sizeof(*sctx) ||
+	    sctx->ctx_len > RTA_PAYLOAD(attr) - sizeof(*sctx)) {
+		fprintf(fp, "(ERROR truncated)");
+		fprintf(fp, "%s", _SL_);
+		return;
+	}
+
 	fprintf(fp, "%.*s %s", sctx->ctx_len, (char *)(sctx + 1), _SL_);
 }
 
