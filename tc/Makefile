@@ -81,11 +81,8 @@ TCMODULES += q_ets.o
 
 TCSO :=
 
-ifeq ($(TC_CONFIG_XT),y)
-  TCMODULES += em_ipt.o
-  ifeq ($(TC_CONFIG_IPSET),y)
-    TCMODULES += em_ipset.o
-  endif
+ifeq ($(TC_CONFIG_IPSET),y)
+  TCMODULES += em_ipset.o
 endif
 
 TCOBJ += $(TCMODULES)
@@ -103,9 +100,6 @@ TCLIB += tc_stab.o
 TCLIB += tc_qevent.o
 
 CFLAGS += -DCONFIG_GACT -DCONFIG_GACT_PROB
-ifneq ($(IPT_LIB_DIR),)
-	CFLAGS += -DIPT_LIB_DIR=\"$(IPT_LIB_DIR)\"
-endif
 
 LEX := flex
 CFLAGS += -DYY_NO_INPUT
@@ -134,14 +128,6 @@ install: all
 clean:
 	rm -f $(TCOBJ) $(TCLIB) libtc.a tc *.so emp_ematch.tab.h; \
 	rm -f emp_ematch.tab.*
-
-em_ipset.o: CFLAGS += $$($(PKG_CONFIG) xtables --cflags)
-
-em_ipt.o: CFLAGS += $$($(PKG_CONFIG) xtables --cflags)
-
-ifeq ($(TC_CONFIG_XT),y)
-  LDLIBS += $$($(PKG_CONFIG) xtables --libs)
-endif
 
 %.tab.c: %.y
 	$(QUIET_YACC)$(YACC) $(YACCFLAGS) -p ematch_ -b $(basename $(basename $@)) $<
