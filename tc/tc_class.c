@@ -104,6 +104,7 @@ static int tc_class_modify(int cmd, unsigned int flags, int argc, char **argv)
 				return -1;
 		} else if (matches(*argv, "help") == 0) {
 			usage();
+			return 0;
 		} else {
 			strncpy(k, *argv, sizeof(k)-1);
 
@@ -281,6 +282,7 @@ static void graph_cls_show(FILE *fp, char *buf, struct hlist_head *root_list,
 		buf[0] = '\0';
 
 		graph_cls_show(fp, buf, &children, level + 1);
+		cls->right_node = NULL;
 		if (!cls->hlist.next) {
 			graph_indent(buf, cls, 0, 0);
 			strcat(buf, "\n");
@@ -288,6 +290,7 @@ static void graph_cls_show(FILE *fp, char *buf, struct hlist_head *root_list,
 
 		fprintf(fp, "%s", buf);
 		buf[0] = '\0';
+		hlist_del(n);
 		free(cls);
 	}
 }
@@ -435,6 +438,7 @@ static int tc_class_list(int argc, char **argv)
 			req.t.tcm_parent = handle;
 		} else if (matches(*argv, "help") == 0) {
 			usage();
+			return 0;
 		} else {
 			fprintf(stderr, "What is \"%s\"? Try \"tc class help\".\n", *argv);
 			return -1;

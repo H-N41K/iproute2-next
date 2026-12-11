@@ -182,7 +182,7 @@ static int em_parse_call(struct nlmsghdr *n, struct tcf_ematch_hdr *hdr,
 
 		for (args = t->args; args; args = bstr_next(args))
 			argc++;
-		argv = calloc(argc, sizeof(char *));
+		argv = calloc(argc + 1, sizeof(char *));
 		if (!argv)
 			return -1;
 		for (args = t->args; args; args = bstr_next(args))
@@ -403,7 +403,7 @@ static int print_ematch_seq(FILE *fd, struct rtattr **tb, int start,
 			return -1;
 
 		dlen = RTA_PAYLOAD(tb[i]) - sizeof(*hdr);
-		data = (void *) RTA_DATA(tb[i]) + sizeof(*hdr);
+		data = RTA_DATA(tb[i]) + sizeof(*hdr);
 
 		if (dlen < 0)
 			return -1;
